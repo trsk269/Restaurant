@@ -104,56 +104,24 @@ const getUser = async (req, res, next) => {
 
 const ChangeAvatar = async (req, res, next) => {
   try {
-    if (!req.files.avatar) {
+    const { avatar } = req.body;
+    if (!avatar) {
       return next(new HttpError("Please choose an image", 422));
     }
-    //find user from database
-    const user = await User.findById(req.user.id);
-    //delete old avatar
-    if (user.avatar) {
-      fs.unlink(path.join(__dirname, "..", "uploads", user.avatar), (err) => {
-        if (err) {
-          return next(new HttpError(err));
-        }
-      });
-    }
-    const { avatar } = req.files;
-    //check file size
-    if (avatar.size > 500000) {
-      return next(
-        new HttpError(
-          "Profile picture size is too big. it should be less than 50kb",
-        ),
-        422,
-      );
-    }
-    let fileName;
-    fileName = avatar.name;
-    let splittedFilename = fileName.split(".");
-    let newFilename =
-      splittedFilename[0] +
-      uuid() +
-      "." +
-      splittedFilename[splittedFilename.length - 1];
-    avatar.mv(
-      path.join(__dirname, "..", "uploads", newFilename),
-      async (err) => {
-        if (err) {
-          return next(new HttpError(err));
-        }
-        const updatedAvatar = await User.findByIdAndUpdate(
-          req.user.id,
-          { avatar: newFilename },
-          { new: true },
-        );
-        if (!updatedAvatar) {
-          return next(new HttpError("Avatar could not be updated", 422));
-        }
-        res.status(200).json(updatedAvatar);
-      },
+
+    const updatedUser = await User.findByIdAndUpdate(
+      req.user.id,
+      { avatar },
+      { new: true },
     );
+
+    if (!updatedUser) {
+      return next(new HttpError("Avatar could not be updated", 422));
+    }
+
+    res.status(200).json(updatedUser);
   } catch (error) {
-    return next(new HttpError(error));
+    return next(new HttpError(error.message, 500));
   }
 };
 
